@@ -1,0 +1,6 @@
+# Common KITTI validation split used by every experiment.
+# Inclusive frame range: 005984-007480
+# Sample count: 1497
+# Authoritative metadata:
+# /home/bbbb/dataset/KITTI_denoisy_seed12345_detection/kitti_infos_val.pkl
+

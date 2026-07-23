@@ -73,6 +73,10 @@ class VoxelBackBone8x(nn.Module):
         self.model_cfg = model_cfg
         norm_fn = partial(nn.BatchNorm1d, eps=1e-3, momentum=0.01)
 
+        # Keep the extra Z cell expected by the downsampling schedule.  Without
+        # it conv_out produces one height slice instead of two, so
+        # HeightCompression returns 128 channels while the BEV backbone expects
+        # 256.
         self.sparse_shape = grid_size[::-1] + [1, 0, 0]
 
         self.conv_input = spconv.SparseSequential(

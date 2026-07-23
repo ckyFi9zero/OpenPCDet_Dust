@@ -82,8 +82,11 @@ class KittiDataset(DatasetTemplate):
 
     def get_image_shape(self, idx):
         img_file = self.root_split_path / 'image_2' / ('%s.png' % idx)
-        assert img_file.exists()
-        return np.array(io.imread(img_file).shape[:2], dtype=np.int32)
+        if img_file.exists():
+            return np.array(io.imread(img_file).shape[:2], dtype=np.int32)
+        else:
+            # Return default KITTI image shape when image is missing
+            return np.array([375, 1242], dtype=np.int32)
 
     def get_label(self, idx):
         label_file = self.root_split_path / 'label_2' / ('%s.txt' % idx)

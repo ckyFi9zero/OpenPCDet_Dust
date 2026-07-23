@@ -15,35 +15,57 @@ except:
 
 class VoxelGeneratorWrapper():
     def __init__(self, vsize_xyz, coors_range_xyz, num_point_features, max_num_points_per_voxel, max_num_voxels):
+        # Try new PointToVoxel API first (works with current spconv 2.3.3)
         try:
-            from spconv.utils import VoxelGeneratorV2 as VoxelGenerator
-            self.spconv_ver = 1
-        except:
-            try:
-                from spconv.utils import VoxelGenerator
-                self.spconv_ver = 1
-            except:
-                from spconv.utils import Point2VoxelCPU3d as VoxelGenerator
-                self.spconv_ver = 2
-
-        if self.spconv_ver == 1:
-            self._voxel_generator = VoxelGenerator(
-                voxel_size=vsize_xyz,
-                point_cloud_range=coors_range_xyz,
-                max_num_points=max_num_points_per_voxel,
-                max_voxels=max_num_voxels
-            )
-        else:
-            self._voxel_generator = VoxelGenerator(
+            from spconv.pytorch.utils import PointToVoxel
+            self.spconv_ver = 3
+            self._voxel_generator = PointToVoxel(
                 vsize_xyz=vsize_xyz,
                 coors_range_xyz=coors_range_xyz,
                 num_point_features=num_point_features,
                 max_num_points_per_voxel=max_num_points_per_voxel,
-                max_num_voxels=max_num_voxels
+                max_num_voxels=max_num_voxels,
+                device=torch.device('cuda:0')
             )
+        except:
+            # Fallback to old APIs
+            try:
+                from spconv.utils import VoxelGeneratorV2 as VoxelGenerator
+                self.spconv_ver = 1
+            except:
+                try:
+                    from spconv.utils import VoxelGenerator
+                    self.spconv_ver = 1
+                except:
+                    from spconv.utils import Point2VoxelCPU3d as VoxelGenerator
+                    self.spconv_ver = 2
+
+            if self.spconv_ver == 1:
+                self._voxel_generator = VoxelGenerator(
+                    voxel_size=vsize_xyz,
+                    point_cloud_range=coors_range_xyz,
+                    max_num_points=max_num_points_per_voxel,
+                    max_voxels=max_num_voxels
+                )
+            else:
+                self._voxel_generator = VoxelGenerator(
+                    vsize_xyz=vsize_xyz,
+                    coors_range_xyz=coors_range_xyz,
+                    num_point_features=num_point_features,
+                    max_num_points_per_voxel=max_num_points_per_voxel,
+                    max_num_voxels=max_num_voxels
+                )
 
     def generate(self, points):
-        if self.spconv_ver == 1:
+        if self.spconv_ver == 3:
+            # New PointToVoxel API (spconv 2.x pytorch)
+            points_torch = torch.from_numpy(points).cuda()
+            voxels, coordinates, num_points = self._voxel_generator(points_torch)
+            # Convert back to numpy for compatibility
+            voxels = voxels.cpu().numpy()
+            coordinates = coordinates.cpu().numpy()
+            num_points = num_points.cpu().numpy()
+        elif self.spconv_ver == 1:
             voxel_output = self._voxel_generator.generate(points)
             if isinstance(voxel_output, dict):
                 voxels, coordinates, num_points = \
